@@ -6042,6 +6042,58 @@ final class ArrayFunctionCallTest extends TestCase
                     takes_non_empty_array($flipped);
                 ',
             ],
+            'arrayChangeKeyCaseOfAShapeChangesItsKeys' => [
+                'code' => '<?php
+                    /** @param array{Id: int, Name?: string, 3: bool} $row */
+                    function shape(array $row, int $case): void {
+                        $lower = array_change_key_case($row);
+                        /** @psalm-check-type-exact $lower = array{3: bool, id: int, name?: string} */;
+                        $explicit = array_change_key_case($row, CASE_LOWER);
+                        /** @psalm-check-type-exact $explicit = array{3: bool, id: int, name?: string} */;
+                        $upper = array_change_key_case($row, CASE_UPPER);
+                        /** @psalm-check-type-exact $upper = array{3: bool, ID: int, NAME?: string} */;
+                        $any = array_change_key_case($row, $case);
+                        /** @psalm-check-type-exact $any = array{3: bool, ID?: int, NAME?: string, id?: int, name?: string} */;
+                    }
+
+                    /** @param array{Id: int, id: string, NAME: int, name?: bool} $row */
+                    function sameKeyInTwoCases(array $row): void {
+                        $lower = array_change_key_case($row);
+                        /** @psalm-check-type-exact $lower = array{id: int|string, name: bool|int} */;
+                    }
+
+                    /** @param array{Id: int, ...<string, string>} $row */
+                    function unsealed(array $row): void {
+                        $lower = array_change_key_case($row);
+                        /** @psalm-check-type-exact $lower = array{id: int|string, ...<string, string>} */;
+                    }
+
+                    /** @param list{int, string} $list */
+                    function listShape(array $list): void {
+                        $upper = array_change_key_case($list, CASE_UPPER);
+                        /** @psalm-check-type-exact $upper = list{int, string} */;
+                    }
+
+                    /**
+                     * @param non-empty-array<"Id"|"name"|int, string> $literals
+                     * @param array<string, int> $strings
+                     */
+                    function generic(array $literals, array $strings): void {
+                        $upper = array_change_key_case($literals, CASE_UPPER);
+                        /** @psalm-check-type-exact $upper = non-empty-array<"ID"|"NAME"|int, string> */;
+                        $lower = array_change_key_case($strings);
+                        /** @psalm-check-type-exact $lower = array<string, int> */;
+                    }',
+            ],
+            'arrayChangeKeyCaseOffsetsCanBeRead' => [
+                'code' => '<?php
+                    /** @param array{Id: int, Name: string} $row */
+                    function name(array $row): string {
+                        $row = array_change_key_case($row);
+
+                        return $row["name"];
+                    }',
+            ],
             'arrayFlipNeverProducesNonArrayKeyKeys' => [
                 'code' => '<?php
                     /** @var list<float> $f */
